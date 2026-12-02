@@ -9,9 +9,9 @@
     - {{ lookup('vars', 'db_'+item+'_external_port') }}:5432
 {% endif %}
   environment:
-    - POSTGRES_DB={{ db_name }}
-    - POSTGRES_USER={{ lookup('vars', 'db_'+item+'_user') }}
-    - POSTGRES_PASSWORD={{ lookup('vars', 'db_'+item+'_password') }}
+    POSTGRES_DB: "{{ db_name }}"
+    POSTGRES_USER: "{{ lookup('vars', 'db_'+item+'_user') }}"
+    POSTGRES_PASSWORD: "{{ lookup('vars', 'db_'+item+'_password') }}"
   healthcheck:
     test: ["CMD-SHELL", "pg_isready -U {{ lookup('vars', 'db_'+item+'_user') }} -d {{ db_name }}"]
     interval: 60s

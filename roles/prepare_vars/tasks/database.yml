@@ -83,6 +83,6 @@
 
     - name: Set docker-compose definition for databases
       ansible.builtin.set_fact:
-        compose_dbs: "{{ compose_dbs | default({}) | combine(lookup('template', 'compose_dbs.yml.j2') | from_yaml) }}"
+        compose_dbs: "{{ compose_dbs | default('') ~ lookup('template', 'compose_dbs.yml.j2') ~ '\n' }}"
       loop: "{{ db_list }}"
 # End of block
