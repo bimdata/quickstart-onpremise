@@ -2,7 +2,7 @@
 services:
 {% if not use_external_db and inventory_hostname in groups['db'] %}
   # Databases
-  {{ compose_dbs | to_nice_yaml(indent=2) | indent(2) }}
+  {{ compose_dbs | indent(2) }}
 {%- endif %}
 
 {% if not use_external_rabbitmq %}
@@ -15,13 +15,13 @@ services:
     expose:
       - 15672
     environment:
-      - VIRTUAL_HOST={{ rabbitmq_admin_dns_name }}
-      - VIRTUAL_PORT=15672
-      - RABBITMQ_DEFAULT_USER={{ rabbitmq_user }}
-      - RABBITMQ_DEFAULT_PASS={{ rabbitmq_password }}
-      - RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS=-rabbit consumer_timeout 28800000  # 8 hours
+      VIRTUAL_HOST: "{{ rabbitmq_admin_dns_name }}"
+      VIRTUAL_PORT: "15672"
+      RABBITMQ_DEFAULT_USER: "{{ rabbitmq_user }}"
+      RABBITMQ_DEFAULT_PASS: "{{ rabbitmq_password }}"
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit consumer_timeout 28800000"  # 8 hours
 {% if tls_acme | bool %}
-      - LETSENCRYPT_HOST={{ rabbitmq_admin_dns_name }}
+      LETSENCRYPT_HOST: "{{ rabbitmq_admin_dns_name }}"
 {% endif %}
     healthcheck:
       test: [ "CMD", "rabbitmqctl", "status"]
@@ -42,9 +42,9 @@ services:
       - {{ external_port_https }}:443
     environment:
       # CVE CVE-2026-123007 (currently nginx-proxy not patched)
-      - ENABLE_HTTP2=false
+      ENABLE_HTTP2: "false"
 {% if nginx_custom_log_format is defined and (nginx_custom_log_format | length > 0) %}
-      - LOG_FORMAT={{ nginx_custom_log_format }}
+      LOG_FORMAT: "{{ nginx_custom_log_format }}"
 {% endif %}
     volumes:
       - /var/run/docker.sock:/tmp/docker.sock:ro
@@ -71,8 +71,8 @@ services:
     container_name: nginx-acme-companion
     image: {{ docker_acme_companion_image }}:{{ docker_acme_companion_tag }}
     environment:
-      - DEFAULT_EMAIL={{ tls_acme_email }}
-      - NGINX_PROXY_CONTAINER=nginx-proxy
+      DEFAULT_EMAIL: "{{ tls_acme_email }}"
+      NGINX_PROXY_CONTAINER: "nginx-proxy"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - {{ bimdata_docker_volume_path }}/web/acme:/etc/acme.sh:rw
@@ -95,29 +95,29 @@ services:
       - {{ bimdata_docker_volume_path }}/ca.crt:/opt/onprem-ca.crt:ro
 {% endif %}
     environment:
-      - VIRTUAL_HOST={{ iam_dns_name }}
-      - VIRTUAL_PORT=8080
-      - ENV={{ app_env }}
-      - KC_HOSTNAME=https://{{ iam_dns_name }}/auth/
-      - KC_HOSTNAME_ADMIN=https://{{ iam_dns_name }}/auth/
-      - KC_PROXY_HEADERS=xforwarded
-      - KC_HTTP_ENABLED=true
-      - KC_DB_SCHEMA=public
-      - KC_DB_URL_DATABASE={{ db_iam_name }}
-      - KC_DB_USERNAME={{ db_iam_user }}
-      - KC_DB_PASSWORD={{ db_iam_password }}
-      - KC_DB_URL_HOST={{ db_iam_host }}
-      - KC_DB_URL_PORT={{ db_iam_port }}
-      - KEYCLOAK_ADMIN={{ iam_user }}
-      - KEYCLOAK_ADMIN_PASSWORD={{ iam_password }}
+      VIRTUAL_HOST: "{{ iam_dns_name }}"
+      VIRTUAL_PORT: "8080"
+      ENV: "{{ app_env }}"
+      KC_HOSTNAME: "https://{{ iam_dns_name }}/auth/"
+      KC_HOSTNAME_ADMIN: "https://{{ iam_dns_name }}/auth/"
+      KC_PROXY_HEADERS: "xforwarded"
+      KC_HTTP_ENABLED: "true"
+      KC_DB_SCHEMA: "public"
+      KC_DB_URL_DATABASE: "{{ db_iam_name }}"
+      KC_DB_USERNAME: "{{ db_iam_user }}"
+      KC_DB_PASSWORD: "{{ db_iam_password }}"
+      KC_DB_URL_HOST: "{{ db_iam_host }}"
+      KC_DB_URL_PORT: "{{ db_iam_port }}"
+      KEYCLOAK_ADMIN: "{{ iam_user }}"
+      KEYCLOAK_ADMIN_PASSWORD: "{{ iam_password }}"
 {% if not tls_enabled and not tls_external and not tls_acme %}
-      - KC_HOSTNAME_STRICT_HTTPS=false
+      KC_HOSTNAME_STRICT_HTTPS: "false"
 {% endif %}
 {% if tls_custom_ca | bool %}
-      - X509_CA_BUNDLE=/opt/onprem-ca.crt
+      X509_CA_BUNDLE: "/opt/onprem-ca.crt"
 {% endif %}
 {% if tls_acme | bool %}
-      - LETSENCRYPT_HOST={{ iam_dns_name }}
+      LETSENCRYPT_HOST: "{{ iam_dns_name }}"
 {% endif %}
     healthcheck:
       test: ["CMD-SHELL", "(echo >/dev/tcp/localhost/8080) &>/dev/null"]
@@ -154,86 +154,86 @@ services:
 {% if api_custom_export_logo_bcf | bool %}
       - {{ bimdata_docker_volume_path }}/api/bcf-xls-export-logo.png:/opt/utils/bcf-xls-export-logo.png:ro
 {% endif %}
-    environment:
-      - VIRTUAL_HOST={{ api_dns_name }}
-      - ENV={{ app_env }}
-      - WORKERS={{ api_workers }}
-      - GUNICORN_EXTRA_ARGS={{ api_workers_args | join(" ") }}
-      - API_URL={{ urls['api'] }}
-      - DOC_URL={{ urls['documentation'] }}
-      - ALLOWED_HOSTS={{ api_dns_name }}
-      - MASTER_TOKEN={{ master_token }}
-      - SECRET_KEY={{ api_secret_key }}
-      - DB_HOST={{ db_api_host }}
-      - DB_PORT={{ db_api_port }}
-      - DB_NAME={{ db_api_name }}
-      - DB_USER={{ db_api_user }}
+    environment: &API_ENV
+      VIRTUAL_HOST: "{{ api_dns_name }}"
+      ENV: "{{ app_env }}"
+      WORKERS: "{{ api_workers }}"
+      GUNICORN_EXTRA_ARGS: "{{ api_workers_args | join(" ") }}"
+      API_URL: "{{ urls['api'] }}"
+      DOC_URL: "{{ urls['documentation'] }}"
+      ALLOWED_HOSTS: "{{ api_dns_name }}"
+      MASTER_TOKEN: "{{ master_token }}"
+      SECRET_KEY: "{{ api_secret_key }}"
+      DB_HOST: "{{ db_api_host }}"
+      DB_PORT: "{{ db_api_port }}"
+      DB_NAME: "{{ db_api_name }}"
+      DB_USER: "{{ db_api_user }}"
 {% if api_db_pool_enabled | bool %}
-      - DB_POOL_ENABLED={{ api_db_pool_enabled }}
-      - DB_POOL_MIN_SIZE={{ api_db_pool_min }}
-      - DB_POOL_MAX_SIZE={{ api_db_pool_max }}
+      DB_POOL_ENABLED: "{{ api_db_pool_enabled }}"
+      DB_POOL_MIN_SIZE: "{{ api_db_pool_min }}"
+      DB_POOL_MAX_SIZE: "{{ api_db_pool_max }}"
 {% endif %}
-      - DB_PASSWORD={{ db_api_password }}
-      - RABBITMQ_HOST={{ rabbitmq_host }}
-      - RABBITMQ_PORT={{ rabbitmq_port }}
-      - RABBITMQ_USER={{ rabbitmq_user }}
-      - RABBITMQ_PASSWORD={{ rabbitmq_password }}
-      - IAM_URL={{ urls['iam'] }}
-      - IAM_ADMIN_LOGIN={{ iam_user }}
-      - IAM_ADMIN_PASSWORD={{ iam_password }}
+      DB_PASSWORD: "{{ db_api_password }}"
+      RABBITMQ_HOST: "{{ rabbitmq_host }}"
+      RABBITMQ_PORT: "{{ rabbitmq_port }}"
+      RABBITMQ_USER: "{{ rabbitmq_user }}"
+      RABBITMQ_PASSWORD: "{{ rabbitmq_password }}"
+      IAM_URL: "{{ urls['iam'] }}"
+      IAM_ADMIN_LOGIN: "{{ iam_user }}"
+      IAM_ADMIN_PASSWORD: "{{ iam_password }}"
 {% if smtp_host is defined and (smtp_host | length > 0) %}
-      - SMTP_HOST={{ smtp_host }}
-      - SMTP_PORT={{ smtp_port }}
+      SMTP_HOST: "{{ smtp_host }}"
+      SMTP_PORT: "{{ smtp_port }}"
 {% if smtp_user is defined and (smtp_user | length > 0) %}
-      - SMTP_USER={{ smtp_user }}
-      - SMTP_PASS={{ smtp_pass }}
+      SMTP_USER: "{{ smtp_user }}"
+      SMTP_PASS: "{{ smtp_pass }}"
 {% endif %}
-      - SMTP_USE_TLS={{ smtp_use_tls }}
-      - DEFAULT_FROM_EMAIL={{ smtp_default_email }}
-      - DEBUG_MAIL_TO={{ debug_mail_to }}
+      SMTP_USE_TLS: "{{ smtp_use_tls }}"
+      DEFAULT_FROM_EMAIL: "{{ smtp_default_email }}"
+      DEBUG_MAIL_TO: "{{ debug_mail_to }}"
 {% endif %}
 {% if s3_enabled | bool %}
-      - S3_ENABLED=true
-      - S3_ENDPOINT_URL={{ s3_endpoint_url }}
-      - S3_REGION_NAME={{ s3_region_name }}
-      - S3_ACCESS_KEY_ID={{ s3_access_key_id }}
-      - S3_SECRET_ACCESS_KEY={{ s3_secret_access_key }}
-      - S3_MULTIPART_THRESHOLD={{ s3_multipart_threshold }}
-      - S3_STORAGE_BUCKET_NAME={{ s3_storage_api_bucket_name }}
+      S3_ENABLED: "true"
+      S3_ENDPOINT_URL: "{{ s3_endpoint_url }}"
+      S3_REGION_NAME: "{{ s3_region_name }}"
+      S3_ACCESS_KEY_ID: "{{ s3_access_key_id }}"
+      S3_SECRET_ACCESS_KEY: "{{ s3_secret_access_key }}"
+      S3_MULTIPART_THRESHOLD: "{{ s3_multipart_threshold }}"
+      S3_STORAGE_BUCKET_NAME: "{{ s3_storage_api_bucket_name }}"
 {% if s3_other_options is defined and (s3_other_options | length > 0) %}
 {% for option in s3_other_options %}
-      - {{ option.name | upper }}={{ option.value }}
+      {{ option.name | upper }}: "{{ option.value }}"
 {% endfor %}
 {% endif %}
 {% endif %}
-      - ADMIN_INTERFACE=True
-      - DATA_UPLOAD_MAX_MEMORY_SIZE={{ max_upload_size | human_to_bytes }}
-      - BCF_ADMIN_NO_SPECIAL_PERMISSIONS={{ api_bcf_admin_no_special_permissions }}
-      - BCF_CREATOR_NO_SPECIAL_PERMISSIONS={{ api_bcf_creator_no_special_permissions }}
+      ADMIN_INTERFACE: "True"
+      DATA_UPLOAD_MAX_MEMORY_SIZE: "{{ max_upload_size | human_to_bytes }}"
+      BCF_ADMIN_NO_SPECIAL_PERMISSIONS: "{{ api_bcf_admin_no_special_permissions }}"
+      BCF_CREATOR_NO_SPECIAL_PERMISSIONS: "{{ api_bcf_creator_no_special_permissions }}"
 {% if payment_enabled is defined and payment_enabled | bool %}
-      - PAYMENT_ENABLED=True
-      - PLATFORM_PLAN_ID={{ platform_plan_id }}
-      - PLATFORM_DATA_PACK_PLAN_ID={{ platform_data_pack_plan_id }}
-      - API_PLAN_ID={{ api_plan_id }}
-      - API_DATA_PACK_PLAN_ID={{ api_data_pack_plan_id }}
-      - PADDLE_VENDOR_ID={{ paddle_vendor_id }}
-      - PADDLE_API_AUTH_KEY={{ paddle_api_auth_key }}
-      - PADDLE_API_URL={{ paddle_api_url }}
-      - |
-          PADDLE_PUBLIC_KEY={{ paddle_public_key | indent(10) }}
-      - PLATFORM_FREE_USAGE={{ platform_free_usage }}
-      - PLATFORM_BASE_DATA={{ platform_base_data }}
-      - PLATFORM_DATA_PACK={{ platform_data_pack }}
-      - API_FREE_USAGE={{ api_free_usage }}
-      - API_BASE_DATA={{ api_base_data }}
-      - API_DATA_PACK={{ api_data_pack }}
-      - GED_DATA_RATIO={{ ged_data_ratio }}
+      PAYMENT_ENABLED: "True"
+      PLATFORM_PLAN_ID: "{{ platform_plan_id }}"
+      PLATFORM_DATA_PACK_PLAN_ID: "{{ platform_data_pack_plan_id }}"
+      API_PLAN_ID: "{{ api_plan_id }}"
+      API_DATA_PACK_PLAN_ID: "{{ api_data_pack_plan_id }}"
+      PADDLE_VENDOR_ID: "{{ paddle_vendor_id }}"
+      PADDLE_API_AUTH_KEY: "{{ paddle_api_auth_key }}"
+      PADDLE_API_URL: "{{ paddle_api_url }}"
+      PADDLE_PUBLIC_KEY: |
+        {{ paddle_public_key | indent(8) }}
+      PLATFORM_FREE_USAGE: "{{ platform_free_usage }}"
+      PLATFORM_BASE_DATA: "{{ platform_base_data }}"
+      PLATFORM_DATA_PACK: "{{ platform_data_pack }}"
+      API_FREE_USAGE: "{{ api_free_usage }}"
+      API_BASE_DATA: "{{ api_base_data }}"
+      API_DATA_PACK: "{{ api_data_pack }}"
+      GED_DATA_RATIO: "{{ ged_data_ratio }}"
 {% endif %}
 {% if tls_custom_ca | bool %}
-      - CA_CERT=/opt/onprem-ca.crt
+      CA_CERT: "/opt/onprem-ca.crt"
 {% endif %}
 {% if tls_acme | bool %}
-      - LETSENCRYPT_HOST={{ api_dns_name }}
+      LETSENCRYPT_HOST: "{{ api_dns_name }}"
 {% endif %}
     restart: unless-stopped
 {% if docker_use_extra_hosts | bool %}
@@ -277,6 +277,13 @@ services:
   api-celeri-beat:
     <<: *API_BASE_DEFINITION
     container_name: api-celery-beat
+    # Do not expose celery through nginx-proxy
+    environment:
+      <<: *API_ENV
+      VIRTUAL_HOST: ""
+{% if tls_acme | bool %}
+      LETSENCRYPT_HOST: ""
+{% endif %}
     command:
       - celery
       - --app=bimdata
@@ -294,6 +301,13 @@ services:
   api-celeri-worker:
     <<: *API_BASE_DEFINITION
     container_name: api-celery-worker
+    # Do not expose celery through nginx-proxy
+    environment:
+      <<: *API_ENV
+      VIRTUAL_HOST: ""
+{% if tls_acme | bool %}
+      LETSENCRYPT_HOST: ""
+{% endif %}
     command:
       - celery
       - --app=bimdata
@@ -333,61 +347,61 @@ services:
 {% endif %}
 {% endif %}
     environment:
-      - VIRTUAL_HOST={{ connect_dns_name }}
-      - ENV={{ app_env }}
-      - COMPILE_SCSS=true
-      - PROCESS_TASKS=true
-      - API_URL={{ urls['api'] }}
-      - DOC_URL={{ urls['documentation'] }}
-      - SITE_URL={{ urls['connect'] }}
-      - ADMIN_URL={{ urls['connect'] }}
-      - PLATFORM_URL={{ urls['platform_front'] }}
-      - IAM_URL={{ urls['iam'] }}
-      - IAM_ADMIN_LOGIN={{ iam_user }}
-      - IAM_ADMIN_PASSWORD={{ iam_password }}
-      - ALLOWED_HOSTS={{ connect_dns_name }}
-      - API_TOKEN={{ master_token }}
-      - SECRET_KEY={{ connect_secret_key }}
-      - DB_HOST={{ db_connect_host }}
-      - DB_PORT={{ db_connect_port }}
-      - DB_NAME={{ db_connect_name }}
-      - DB_USER={{ db_connect_user }}
-      - DB_PASSWORD={{ db_connect_password }}
+      VIRTUAL_HOST: "{{ connect_dns_name }}"
+      ENV: "{{ app_env }}"
+      COMPILE_SCSS: "true"
+      PROCESS_TASKS: "true"
+      API_URL: "{{ urls['api'] }}"
+      DOC_URL: "{{ urls['documentation'] }}"
+      SITE_URL: "{{ urls['connect'] }}"
+      ADMIN_URL: "{{ urls['connect'] }}"
+      PLATFORM_URL: "{{ urls['platform_front'] }}"
+      IAM_URL: "{{ urls['iam'] }}"
+      IAM_ADMIN_LOGIN: "{{ iam_user }}"
+      IAM_ADMIN_PASSWORD: "{{ iam_password }}"
+      ALLOWED_HOSTS: "{{ connect_dns_name }}"
+      API_TOKEN: "{{ master_token }}"
+      SECRET_KEY: "{{ connect_secret_key }}"
+      DB_HOST: "{{ db_connect_host }}"
+      DB_PORT: "{{ db_connect_port }}"
+      DB_NAME: "{{ db_connect_name }}"
+      DB_USER: "{{ db_connect_user }}"
+      DB_PASSWORD: "{{ db_connect_password }}"
 {% if smtp_host is defined and (smtp_host | length > 0) %}
-      - SMTP_HOST={{ smtp_host }}
-      - SMTP_PORT={{ smtp_port }}
+      SMTP_HOST: "{{ smtp_host }}"
+      SMTP_PORT: "{{ smtp_port }}"
 {% if smtp_user is defined and (smtp_user | length > 0) %}
-      - SMTP_USER={{ smtp_user }}
-      - SMTP_PASS={{ smtp_pass }}
+      SMTP_USER: "{{ smtp_user }}"
+      SMTP_PASS: "{{ smtp_pass }}"
 {% endif %}
-      - SMTP_USE_TLS={{ smtp_use_tls }}
-      - DEFAULT_FROM_EMAIL={{ smtp_default_email }}
-      - DEBUG_MAIL_TO={{ debug_mail_to }}
+      SMTP_USE_TLS: "{{ smtp_use_tls }}"
+      DEFAULT_FROM_EMAIL: "{{ smtp_default_email }}"
+      DEBUG_MAIL_TO: "{{ debug_mail_to }}"
 {% endif %}
 {% if s3_connect_enabled | bool %}
-      - S3_ENABLED=true
-      - S3_ENDPOINT_URL={{ s3_endpoint_url }}
-      - S3_REGION_NAME={{ s3_region_name }}
-      - S3_ACCESS_KEY_ID={{ s3_access_key_id }}
-      - S3_SECRET_ACCESS_KEY={{ s3_secret_access_key }}
-      - S3_MULTIPART_THRESHOLD={{ s3_multipart_threshold }}
-      - S3_STORAGE_BUCKET_NAME={{ s3_storage_connect_bucket_name }}
-      - CSP_STORAGE_URL={{ csp_storage_url }}
+      S3_ENABLED: "true"
+      S3_ENDPOINT_URL: "{{ s3_endpoint_url }}"
+      S3_REGION_NAME: "{{ s3_region_name }}"
+      S3_ACCESS_KEY_ID: "{{ s3_access_key_id }}"
+      S3_SECRET_ACCESS_KEY: "{{ s3_secret_access_key }}"
+      S3_MULTIPART_THRESHOLD: "{{ s3_multipart_threshold }}"
+      S3_STORAGE_BUCKET_NAME: "{{ s3_storage_connect_bucket_name }}"
+      CSP_STORAGE_URL: "{{ csp_storage_url }}"
 {% if s3_other_options is defined and (s3_other_options | length > 0) %}
 {% for option in s3_other_options %}
-      - {{ option.name | upper }}={{ option.value }}
+      {{ option.name | upper }}: "{{ option.value }}"
 {% endfor %}
 {% endif %}
 {% endif %}
-      - INVITATION_SECRET={{ connect_invitation_secret }}
-      - INVITATION_CLIENT_ID={{ connect_invitation_client }}
-      - INVITATION_CLIENT_SECRET={{ connect_invitation_client_secret }}
-      - ADMIN_INTERFACE=True
+      INVITATION_SECRET: "{{ connect_invitation_secret }}"
+      INVITATION_CLIENT_ID: "{{ connect_invitation_client }}"
+      INVITATION_CLIENT_SECRET: "{{ connect_invitation_client_secret }}"
+      ADMIN_INTERFACE: "True"
 {% if tls_custom_ca | bool %}
-      - CA_CERT=/opt/onprem-ca.crt
+      CA_CERT: "/opt/onprem-ca.crt"
 {% endif %}
 {% if tls_acme | bool %}
-      - LETSENCRYPT_HOST={{ connect_dns_name }}
+      LETSENCRYPT_HOST: "{{ connect_dns_name }}"
 {% endif %}
     restart: unless-stopped
 {% if docker_use_extra_hosts | bool %}
@@ -438,44 +452,44 @@ services:
       - {{ bimdata_docker_volume_path }}/platform_back/mails:/opt/templates/mails/:ro
 {% endif %}
 {% endif %}
-    environment:
-      - VIRTUAL_HOST={{ platform_back_dns_name }}
-      - ENV={{ app_env }}
-      - API_URL={{ urls['api'] }}
-      - PLATFORM_BACK_URL={{ urls['platform_back'] }}
-      - PLATFORM_URL={{ urls['platform_front'] }}
-      - ALLOWED_HOSTS={{ platform_back_dns_name }}
-      - SECRET_KEY={{ platform_back_secret_key }}
-      - IAM_URL={{ urls['iam'] }}
-      - IAM_CLIENT_ID={{ platform_back_client_id }}
-      - IAM_CLIENT_SECRET={{ platform_back_client_secret }}
-      - RABBITMQ_HOST={{ rabbitmq_host }}
-      - RABBITMQ_PORT={{ rabbitmq_port }}
-      - RABBITMQ_USER={{ rabbitmq_user }}
-      - RABBITMQ_PASSWORD={{ rabbitmq_password }}
+    environment: &PLATFORM_BACK_ENV
+      VIRTUAL_HOST: "{{ platform_back_dns_name }}"
+      ENV: "{{ app_env }}"
+      API_URL: "{{ urls['api'] }}"
+      PLATFORM_BACK_URL: "{{ urls['platform_back'] }}"
+      PLATFORM_URL: "{{ urls['platform_front'] }}"
+      ALLOWED_HOSTS: "{{ platform_back_dns_name }}"
+      SECRET_KEY: "{{ platform_back_secret_key }}"
+      IAM_URL: "{{ urls['iam'] }}"
+      IAM_CLIENT_ID: "{{ platform_back_client_id }}"
+      IAM_CLIENT_SECRET: "{{ platform_back_client_secret }}"
+      RABBITMQ_HOST: "{{ rabbitmq_host }}"
+      RABBITMQ_PORT: "{{ rabbitmq_port }}"
+      RABBITMQ_USER: "{{ rabbitmq_user }}"
+      RABBITMQ_PASSWORD: "{{ rabbitmq_password }}"
 {% if smtp_host is defined and (smtp_host | length > 0) %}
-      - SMTP_HOST={{ smtp_host }}
-      - SMTP_PORT={{ smtp_port }}
+      SMTP_HOST: "{{ smtp_host }}"
+      SMTP_PORT: "{{ smtp_port }}"
 {% if smtp_user is defined and (smtp_user | length > 0) %}
-      - SMTP_USER={{ smtp_user }}
-      - SMTP_PASS={{ smtp_pass }}
+      SMTP_USER: "{{ smtp_user }}"
+      SMTP_PASS: "{{ smtp_pass }}"
 {% endif %}
-      - SMTP_USE_TLS={{ smtp_use_tls }}
-      - DEFAULT_FROM_EMAIL={{ smtp_default_email }}
-      - DEBUG_MAIL_TO={{ debug_mail_to }}
+      SMTP_USE_TLS: "{{ smtp_use_tls }}"
+      DEFAULT_FROM_EMAIL: "{{ smtp_default_email }}"
+      DEBUG_MAIL_TO: "{{ debug_mail_to }}"
 {% endif %}
-      - WEBHOOKS_SECRET={{ platform_back_webhook_secret }}
-      - DB_HOST={{ db_platform_host }}
-      - DB_PORT={{ db_platform_port }}
-      - DB_NAME={{ db_platform_name }}
-      - DB_USER={{ db_platform_user }}
-      - DB_PASSWORD={{ db_platform_password }}
-      - ADMIN_INTERFACE=True
+      WEBHOOKS_SECRET: "{{ platform_back_webhook_secret }}"
+      DB_HOST: "{{ db_platform_host }}"
+      DB_PORT: "{{ db_platform_port }}"
+      DB_NAME: "{{ db_platform_name }}"
+      DB_USER: "{{ db_platform_user }}"
+      DB_PASSWORD: "{{ db_platform_password }}"
+      ADMIN_INTERFACE: "True"
 {% if tls_custom_ca | bool %}
-      - CA_CERT=/opt/onprem-ca.crt
+      CA_CERT: "/opt/onprem-ca.crt"
 {% endif %}
 {% if tls_acme | bool %}
-      - LETSENCRYPT_HOST={{ platform_back_dns_name }}
+      LETSENCRYPT_HOST: "{{ platform_back_dns_name }}"
 {% endif %}
     restart: unless-stopped
 {% if docker_use_extra_hosts | bool %}
@@ -514,6 +528,13 @@ services:
   platform-back-celery-beat:
     <<: *PLATFORM_BACK_BASE_DEFINITION
     container_name: platform-back-celery-beat
+    # Do not expose celery through nginx-proxy
+    environment:
+      <<: *PLATFORM_BACK_ENV
+      VIRTUAL_HOST: ""
+{% if tls_acme | bool %}
+      LETSENCRYPT_HOST: ""
+{% endif %}
     command:
       - celery
       - "--app=platform_back"
@@ -530,6 +551,13 @@ services:
   platform-back-celery-worker:
     <<: *PLATFORM_BACK_BASE_DEFINITION
     container_name: platform-back-celery-worker
+    # Do not expose celery through nginx-proxy
+    environment:
+      <<: *PLATFORM_BACK_ENV
+      VIRTUAL_HOST: ""
+{% if tls_acme | bool %}
+      LETSENCRYPT_HOST: ""
+{% endif %}
     command:
       - celery
       - "--app=platform_back"
@@ -559,34 +587,34 @@ services:
     expose:
       - 8080
     environment:
-      - VIRTUAL_HOST={{ platform_front_dns_name }}
-      - HOST=0.0.0.0
-      - VUE_APP_BASE_URL={{ urls['platform_front'] }}
-      - VUE_APP_IAM_BASE_URL={{ urls['iam'] }}
-      - VUE_APP_API_BASE_URL={{ urls['api'] }}
-      - VUE_APP_BACKEND_BASE_URL={{ urls['platform_back'] }}
-      - VUE_APP_OIDC_CLIENT_ID={{ platform_front_client_id }}
-      - VUE_APP_MAPTILER_TOKEN={{ maptiler_token | default('Woyh7tiaYohpinpQkArU') }}
-      - VUE_APP_MAX_UPLOAD_SIZE={{ max_upload_size | human_to_bytes }}
-      - VUE_APP_URL_BIMDATACONNECT={{ urls['connect'] }}
-      - VUE_APP_URL_DOCUMENTATION={{ urls['documentation'] }}
-      - VUE_APP_ARCHIVE_BASE_URL={{ urls['archive'] }}
-      - VUE_APP_URL_MARKETPLACE={{ urls['marketplace_front'] }}
-      - VUE_APP_PROJECT_STATUS_LIMIT_NEW={{ platform_front_project_status_limit_new }}
-      - VUE_APP_PROJECT_STATUS_LIMIT_ACTIVE={{ platform_front_project_status_limit_active }}
-      - VUE_APP_AUTHORIZED_IDENTITY_PROVIDERS={{ platform_front_authorized_identity_providers }}
-      - VUE_APP_USER_IFRAME_PROFILE=true
-      - VUE_APP_TRANSLATE_IFC_TYPE={{ platform_front_translate_ifc_type }}
+      VIRTUAL_HOST: "{{ platform_front_dns_name }}"
+      HOST: "0.0.0.0"
+      VUE_APP_BASE_URL: "{{ urls['platform_front'] }}"
+      VUE_APP_IAM_BASE_URL: "{{ urls['iam'] }}"
+      VUE_APP_API_BASE_URL: "{{ urls['api'] }}"
+      VUE_APP_BACKEND_BASE_URL: "{{ urls['platform_back'] }}"
+      VUE_APP_OIDC_CLIENT_ID: "{{ platform_front_client_id }}"
+      VUE_APP_MAPTILER_TOKEN: "{{ maptiler_token | default('Woyh7tiaYohpinpQkArU') }}"
+      VUE_APP_MAX_UPLOAD_SIZE: "{{ max_upload_size | human_to_bytes }}"
+      VUE_APP_URL_BIMDATACONNECT: "{{ urls['connect'] }}"
+      VUE_APP_URL_DOCUMENTATION: "{{ urls['documentation'] }}"
+      VUE_APP_ARCHIVE_BASE_URL: "{{ urls['archive'] }}"
+      VUE_APP_URL_MARKETPLACE: "{{ urls['marketplace_front'] }}"
+      VUE_APP_PROJECT_STATUS_LIMIT_NEW: "{{ platform_front_project_status_limit_new }}"
+      VUE_APP_PROJECT_STATUS_LIMIT_ACTIVE: "{{ platform_front_project_status_limit_active }}"
+      VUE_APP_AUTHORIZED_IDENTITY_PROVIDERS: "{{ platform_front_authorized_identity_providers }}"
+      VUE_APP_USER_IFRAME_PROFILE: "true"
+      VUE_APP_TRANSLATE_IFC_TYPE: "{{ platform_front_translate_ifc_type }}"
 {% if payment_enabled is defined and payment_enabled | bool %}
-      - VUE_APP_SUBSCRIPTION_ENABLED=true
-      - VUE_APP_PRO_PLAN_ID={{ platform_plan_id }}
-      - VUE_APP_DATAPACK_PLAN_ID={{ platform_data_pack_plan_id }}
-      - VUE_APP_PADDLE_VENDOR_ID={{ paddle_vendor_id }}
-      - VUE_APP_FREE_PLAN_STORAGE={{ platform_free_usage }}
-      - VUE_APP_PRO_PLAN_STORAGE={{ platform_base_data }}
+      VUE_APP_SUBSCRIPTION_ENABLED: "true"
+      VUE_APP_PRO_PLAN_ID: "{{ platform_plan_id }}"
+      VUE_APP_DATAPACK_PLAN_ID: "{{ platform_data_pack_plan_id }}"
+      VUE_APP_PADDLE_VENDOR_ID: "{{ paddle_vendor_id }}"
+      VUE_APP_FREE_PLAN_STORAGE: "{{ platform_free_usage }}"
+      VUE_APP_PRO_PLAN_STORAGE: "{{ platform_base_data }}"
 {% endif %}
 {% if tls_acme | bool %}
-      - LETSENCRYPT_HOST={{ platform_front_dns_name }}
+      LETSENCRYPT_HOST: "{{ platform_front_dns_name }}"
 {% endif %}
     restart: unless-stopped
 {% if docker_use_extra_hosts | bool %}
@@ -602,9 +630,9 @@ services:
     expose:
       - 80
     environment:
-      - VIRTUAL_HOST={{ documentation_dns_name }}
+      VIRTUAL_HOST: "{{ documentation_dns_name }}"
 {% if tls_acme | bool %}
-      - LETSENCRYPT_HOST={{ documentation_dns_name }}
+      LETSENCRYPT_HOST: "{{ documentation_dns_name }}"
 {% endif %}
     restart: unless-stopped
 {% if docker_use_extra_hosts | bool %}
@@ -624,18 +652,18 @@ services:
       - {{ bimdata_docker_volume_path }}/ca.crt:/opt/onprem-ca.crt:ro
 {% endif %}
     environment:
-      - VIRTUAL_HOST={{ archive_dns_name }}
-      - ENV={{ app_env }}
-      - APP_NAME=archive
-      - SERVER_PORT=8000
-      - API_URL={{ urls['api'] }}
-      - WORKERS_NB={{ archive_workers_nb }}
-      - ARCHIVE_PREFIX={{ archive_prefix }}
+      VIRTUAL_HOST: "{{ archive_dns_name }}"
+      ENV: "{{ app_env }}"
+      APP_NAME: "archive"
+      SERVER_PORT: "8000"
+      API_URL: "{{ urls['api'] }}"
+      WORKERS_NB: "{{ archive_workers_nb }}"
+      ARCHIVE_PREFIX: "{{ archive_prefix }}"
 {% if tls_custom_ca | bool %}
-      - CA_CERT=/opt/onprem-ca.crt
+      CA_CERT: "/opt/onprem-ca.crt"
 {% endif %}
 {% if tls_acme | bool %}
-      - LETSENCRYPT_HOST={{ archive_dns_name }}
+      LETSENCRYPT_HOST: "{{ archive_dns_name }}"
 {% endif %}
     restart: unless-stopped
 {% if docker_use_extra_hosts | bool %}
@@ -661,36 +689,36 @@ services:
 {% endif %}
 {% endif %}
     environment:
-      - ENV={{ app_env }}
-      - VIRTUAL_HOST={{ marketplace_back_dns_name }}
-      - DB_HOST={{ db_marketplace_host }}
-      - DB_PORT={{ db_marketplace_port }}
-      - DB_NAME={{ db_marketplace_name }}
-      - DB_USER={{ db_marketplace_user }}
-      - DB_PASSWORD={{ db_marketplace_password }}
-      - ALLOWED_HOSTS={{ marketplace_back_dns_name }}
-      - MASTER_TOKEN={{ master_token }}
-      - MARKETPLACE_URL={{ urls['marketplace_front'] }}
-      - IAM_URL={{ urls['iam'] }}
-      - API_URL={{ urls['api'] }}
-      - SECRET_KEY={{ marketplace_back_secret_key }}
-      - ADMIN_INTERFACE=true
+      ENV: "{{ app_env }}"
+      VIRTUAL_HOST: "{{ marketplace_back_dns_name }}"
+      DB_HOST: "{{ db_marketplace_host }}"
+      DB_PORT: "{{ db_marketplace_port }}"
+      DB_NAME: "{{ db_marketplace_name }}"
+      DB_USER: "{{ db_marketplace_user }}"
+      DB_PASSWORD: "{{ db_marketplace_password }}"
+      ALLOWED_HOSTS: "{{ marketplace_back_dns_name }}"
+      MASTER_TOKEN: "{{ master_token }}"
+      MARKETPLACE_URL: "{{ urls['marketplace_front'] }}"
+      IAM_URL: "{{ urls['iam'] }}"
+      API_URL: "{{ urls['api'] }}"
+      SECRET_KEY: "{{ marketplace_back_secret_key }}"
+      ADMIN_INTERFACE: "true"
 {% if smtp_host is defined and (smtp_host | length > 0) %}
-      - SMTP_HOST={{ smtp_host }}
-      - SMTP_PORT={{ smtp_port }}
+      SMTP_HOST: "{{ smtp_host }}"
+      SMTP_PORT: "{{ smtp_port }}"
 {% if smtp_user is defined and (smtp_user | length > 0) %}
-      - SMTP_USER={{ smtp_user }}
-      - SMTP_PASS={{ smtp_pass }}
+      SMTP_USER: "{{ smtp_user }}"
+      SMTP_PASS: "{{ smtp_pass }}"
 {% endif %}
-      - SMTP_USE_TLS={{ smtp_use_tls }}
-      - DEFAULT_FROM_EMAIL={{ smtp_default_email }}
-      - DEBUG_MAIL_TO={{ debug_mail_to }}
+      SMTP_USE_TLS: "{{ smtp_use_tls }}"
+      DEFAULT_FROM_EMAIL: "{{ smtp_default_email }}"
+      DEBUG_MAIL_TO: "{{ debug_mail_to }}"
 {% endif %}
 {% if tls_custom_ca | bool %}
-      - CA_CERT=/opt/onprem-ca.crt
+      CA_CERT: "/opt/onprem-ca.crt"
 {% endif %}
 {% if tls_acme | bool %}
-      - LETSENCRYPT_HOST={{ marketplace_back_dns_name }}
+      LETSENCRYPT_HOST: "{{ marketplace_back_dns_name }}"
 {% endif %}
     restart: unless-stopped
 {% if docker_use_extra_hosts | bool %}
@@ -714,21 +742,21 @@ services:
       - {{ bimdata_docker_volume_path }}/ca.crt:/opt/onprem-ca.crt:ro
 {% endif %}
     environment:
-      - VIRTUAL_HOST={{ marketplace_front_dns_name }}
-      - ENV={{ app_env }}
+      VIRTUAL_HOST: "{{ marketplace_front_dns_name }}"
+      ENV: "{{ app_env }}"
 
-      - APP_URL={{ urls['marketplace_front'] }}
-      - OIDC_ISSUER={{ urls['iam'] }}/auth/realms/bimdata
-      - API_URL={{ urls['api'] }}
-      - BACKEND_URL={{ urls['marketplace_back'] }}
-      - WORKERS_NB={{ marketplace_front_workers }}
+      APP_URL: "{{ urls['marketplace_front'] }}"
+      OIDC_ISSUER: "{{ urls['iam'] }}/auth/realms/bimdata"
+      API_URL: "{{ urls['api'] }}"
+      BACKEND_URL: "{{ urls['marketplace_back'] }}"
+      WORKERS_NB: "{{ marketplace_front_workers }}"
 
-      - CLIENT_ID={{ marketplace_front_client_id }}
+      CLIENT_ID: "{{ marketplace_front_client_id }}"
 {% if tls_custom_ca | bool %}
-      - CA_CERT=/opt/onprem-ca.crt
+      CA_CERT: "/opt/onprem-ca.crt"
 {% endif %}
 {% if tls_acme | bool %}
-      - LETSENCRYPT_HOST={{ marketplace_front_dns_name }}
+      LETSENCRYPT_HOST: "{{ marketplace_front_dns_name }}"
 {% endif %}
     restart: unless-stopped
 {% if docker_use_extra_hosts | bool %}
@@ -740,7 +768,7 @@ services:
 {% endif %}
 {% if inventory_hostname in groups['workers'] %}
   # Workers
-  {{ compose_workers | to_nice_yaml(indent=2) | indent(2) }}
+  {{ compose_workers | indent(2) }}
 {%- endif %}
 
 {% if sso_invitation_enabled | bool %}
@@ -755,19 +783,19 @@ services:
       - {{ bimdata_docker_volume_path }}/sso_invitation/mails/content.txt:/opt/src/templates/content.txt:ro
       - {{ bimdata_docker_volume_path }}/sso_invitation/mails/title.txt:/opt/src/templates/title.txt:ro
     environment:
-      - ENV={{ app_env }}
-      - WORKERS=8
-      - API_URL={{ urls['api'] }}
-      - IAM_URL={{ urls['iam'] }}
-      - INVITATION_SECRET={{ sso_invitation_secret }}
-      - SMTP_HOST={{ smtp_host }}
-      - SMTP_PORT={{ smtp_port }}
+      ENV: "{{ app_env }}"
+      WORKERS: "8"
+      API_URL: "{{ urls['api'] }}"
+      IAM_URL: "{{ urls['iam'] }}"
+      INVITATION_SECRET: "{{ sso_invitation_secret }}"
+      SMTP_HOST: "{{ smtp_host }}"
+      SMTP_PORT: "{{ smtp_port }}"
 {% if smtp_user is defined and (smtp_user | length > 0) %}
-      - SMTP_USER={{ smtp_user }}
-      - SMTP_PASS={{ smtp_pass }}
+      SMTP_USER: "{{ smtp_user }}"
+      SMTP_PASS: "{{ smtp_pass }}"
 {% endif %}
-      - SMTP_USE_TLS={{ smtp_use_tls }}
-      - DEFAULT_FROM_EMAIL={{ smtp_default_email }}
+      SMTP_USE_TLS: "{{ smtp_use_tls }}"
+      DEFAULT_FROM_EMAIL: "{{ smtp_default_email }}"
     restart: unless-stopped
 {% if docker_use_extra_hosts | bool %}
     extra_hosts: {{ docker_extra_hosts | to_yaml }}
