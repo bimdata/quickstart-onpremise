@@ -39,7 +39,8 @@ s3_endpoint_url: ""
 s3_region_name: ""
 s3_access_key_id: ""
 s3_secret_access_key: "{{ vault_s3_secret_access_key }}"
-s3_multipart_threshold: "{{ '5 GB' | human_to_bytes }}"
+s3_multipart_threshold: "{{ '8 MB' | human_to_bytes }}"
+s3_is_gzipped: false
 # List of dicts [{'name': option_name, 'value': option_value}]
 s3_other_options: []
 

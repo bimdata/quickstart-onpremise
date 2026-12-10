@@ -196,7 +196,8 @@ Object storage (S3):
 | s3_region_name                 | ""                                     | The s3 region name.                                 |
 | s3_access_key_id               | ""                                     | The s3 access key ID.                               |
 | s3_secret_access_key           | "{{ vault_s3_secret_access_key }}"     | The s3 secret access key.                           |
-| s3_multipart_threshold         | "{{ '5 GB' | human_to_bytes }}"        | The s3 threshold before using multipart upload.     |
+| s3_multipart_threshold         | "{{ '8 MB' | human_to_bytes }}"        | The s3 threshold before using multipart upload.     |
+| s3_is_gzipped                  | false                                  | Enable compression of file before upload.           |
 | s3_storage_api_bucket_name     | ""                                     | The s3 bucket in which to store the API files.      |
 | s3_storage_connect_bucket_name | ""                                     | The s3 bucket in which to store the Connect files.  |
 | s3_other_options               | []                                     | List of other S3 options, need to be a list a dicts [{'name': option_name, 'value': option_value}] |
