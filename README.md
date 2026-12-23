@@ -425,8 +425,8 @@ with the [db] server on these ports.
 | docker_platform_back_tag                | "{{ docker_bimdata_tag }}"                                       | Platform back docker tag.                                                 |
 | docker_platform_front_image             | "{{ docker_private_registry }}/on-premises/platform"             | Platform front docker image.                                              |
 | docker_platform_front_tag               | "{{ docker_bimdata_tag }}"                                       | Platform front docker tag.                                                |
-| docker_iam_image                        | "{{ docker_private_registry }}/on-premises/iam"                  | Keycloak docker image.                                                    |
-| docker_iam_tag                          | "{{ docker_bimdata_tag }}"                                       | Keycloak docker tag.                                                      |
+| docker_iam_image                        | "quay.io/keycloak/keycloak"                                      | Keycloak docker image (use the official upstream image by default).       |
+| docker_iam_tag                          | "26.8.4"                                                           | Keycloak docker tag.                                                      |
 | docker_documentation_image              | "{{ docker_private_registry }}/on-premises/documentation"        | Documentation docker image.                                               |
 | docker_documentation_tag                | "{{ docker_bimdata_tag }}"                                       | Documentation docker tag.                                                 |
 | docker_archive_image                    | "{{ docker_private_registry }}/on-premises/archive"              | Archive docker image.                                                     |

@@ -87,17 +87,19 @@ services:
     image: {{ docker_iam_image }}:{{ docker_iam_tag }}
     expose:
       - 8080
-    entrypoint: /opt/keycloak/scripts/entrypoint.sh
-    command: --import-realm
+    command: start --import-realm
     volumes:
       - {{ bimdata_docker_volume_path }}/keycloak/realms:/opt/keycloak/data/import:ro
 {% if tls_custom_ca | bool %}
-      - {{ bimdata_docker_volume_path }}/ca.crt:/opt/onprem-ca.crt:ro
+      - {{ bimdata_docker_volume_path }}/ca.crt:/opt/keycloak/conf/truststores/onprem-ca.pem:ro
 {% endif %}
     environment:
       VIRTUAL_HOST: "{{ iam_dns_name }}"
       VIRTUAL_PORT: "8080"
       ENV: "{{ app_env }}"
+      KC_DB: "postgres"
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_RELATIVE_PATH: "/auth"
       KC_HOSTNAME: "https://{{ iam_dns_name }}/auth/"
       KC_HOSTNAME_ADMIN: "https://{{ iam_dns_name }}/auth/"
       KC_PROXY_HEADERS: "xforwarded"
@@ -112,9 +114,6 @@ services:
       KEYCLOAK_ADMIN_PASSWORD: "{{ iam_password }}"
 {% if not tls_enabled and not tls_external and not tls_acme %}
       KC_HOSTNAME_STRICT_HTTPS: "false"
-{% endif %}
-{% if tls_custom_ca | bool %}
-      X509_CA_BUNDLE: "/opt/onprem-ca.crt"
 {% endif %}
 {% if tls_acme | bool %}
       LETSENCRYPT_HOST: "{{ iam_dns_name }}"

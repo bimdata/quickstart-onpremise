@@ -15,7 +15,6 @@ img_list=(
   platform_back
   marketplace
   marketplace_back
-  iam
   documentation
   archive
   sso_invitation_email_sender

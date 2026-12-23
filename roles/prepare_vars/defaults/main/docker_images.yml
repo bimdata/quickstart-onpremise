@@ -17,6 +17,9 @@ docker_postgres_tag: "{{ db_pg_version }}-trixie" # use a tag with OS in it to a
 
 docker_postgres_upgrade_image: tianon/postgres-upgrade
 
+docker_iam_image: quay.io/keycloak/keycloak
+docker_iam_tag: "26.8.4"
+
 docker_nginx_image: nginxproxy/nginx-proxy
 docker_nginx_tag: alpine
 
@@ -38,9 +41,6 @@ docker_platform_back_tag: "{{ docker_bimdata_tag }}"
 
 docker_platform_front_image: "{{ docker_private_registry }}/on-premises/platform"
 docker_platform_front_tag: "{{ docker_bimdata_tag }}"
-
-docker_iam_image: "{{ docker_private_registry }}/on-premises/iam"
-docker_iam_tag: "{{ docker_bimdata_tag }}"
 
 docker_documentation_image: "{{ docker_private_registry }}/on-premises/documentation"
 docker_documentation_tag: "{{ docker_bimdata_tag }}"

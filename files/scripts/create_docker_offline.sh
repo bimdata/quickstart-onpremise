@@ -11,8 +11,8 @@ app_images=(
   rabbitmq:3.12-management-alpine
   nginxproxy/nginx-proxy:alpine
   nginxproxy/acme-companion:2.2
+  quay.io/keycloak/keycloak:26.8.4
   ${src_private_repos}/api:${src_private_tag}
-  ${src_private_repos}/iam:${src_private_tag}
   ${src_private_repos}/connect:${src_private_tag}
   ${src_private_repos}/platform:${src_private_tag}
   ${src_private_repos}/platform_back:${src_private_tag}
